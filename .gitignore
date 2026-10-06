@@ -175,7 +175,7 @@ venv.bak/
 dmypy.json
 
 # Pyre type checker
-.pyre/
+.pyre/c
 
 # pytype static type analyzer
 .pytype/
