@@ -1,32 +1,63 @@
 [
   {
     "id": "ID-01",
-    "label": "Has semantic identifier",
+    "label": "Descriptive attributes",
+    "condition": "Elements have descriptive attributes.",
+    "impact": "Helps people recognise components.",
+    "action": "Add descriptive information.",
     "target": "IfcElement",
     "check": "has_any_attr",
-    "attributes": ["Name", "Tag", "ObjectType"]
+    "attributes": [
+      "Name",
+      "Tag",
+      "ObjectType"
+    ]
+  },
+  {
+    "id": "ID-02",
+    "label": "Unique identifiers",
+    "condition": "Entities have distinct GlobalIds within the file.",
+    "impact": "Distinguishes entities reliably.",
+    "action": "Resolve missing or duplicate identifiers.",
+    "target": "IfcRoot",
+    "check": "unique_global_id"
   },
   {
     "id": "DATA-01",
-    "label": "Has property sets",
+    "label": "Property information",
+    "condition": "Elements have associated property information.",
+    "impact": "Supports reuse of model data.",
+    "action": "Add relevant properties.",
     "target": "IfcElement",
     "check": "has_psets"
   },
   {
     "id": "MAT-01",
-    "label": "Has material",
+    "label": "Material assignment",
+    "condition": "Elements have material assignments.",
+    "impact": "Supports material-based calculations.",
+    "action": "Assign materials.",
     "target": "IfcElement",
+    "exclude": [
+      "IfcFeatureElement"
+    ],
     "check": "has_material"
   },
   {
     "id": "REL-01",
-    "label": "Has spatial container",
+    "label": "Spatial containment",
+    "condition": "Elements are linked to a spatial container.",
+    "impact": "Helps locate components in the model.",
+    "action": "Define spatial relationships.",
     "target": "IfcElement",
     "check": "has_container"
   },
   {
     "id": "LIFE-01",
-    "label": "Has lifecycle-like property",
+    "label": "Lifecycle information",
+    "condition": "Elements have a populated lifecycle-related property.",
+    "impact": "Supports use beyond the design phase.",
+    "action": "Add lifecycle metadata.",
     "target": "IfcElement",
     "check": "has_property_named",
     "property_names": [
@@ -40,5 +71,14 @@
       "Status",
       "Revision"
     ]
+  },
+  {
+    "id": "UNIT-01",
+    "label": "Project length unit",
+    "condition": "The project declares a length unit.",
+    "impact": "Allows dimensions to be interpreted.",
+    "action": "Declare the length unit.",
+    "target": "IfcProject",
+    "check": "has_length_unit"
   }
 ]

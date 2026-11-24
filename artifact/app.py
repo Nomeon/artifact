@@ -8,21 +8,64 @@ from main import load_model, load_rules, check_model, model_info
 
 RULES = load_rules(Path(__file__).parent / "rules.json")
 
-COLUMNS = ["step_id", "type", "global_id", "name", "passed"]
+COLUMNS = ["step_id", "type", "global_id", "name", "passed", "status", "evidence"]
+STATUS = {
+  "Passed": "🟢 Pass",
+  "Partial": "🟠 Partial",
+  "Failed": "🔴 Fail",
+  "Not assessed": "⚪ Not assessed",
+}
+
+
+def summary(result, rule):
+  if not result["total"]:
+    return "No applicable entities"
+  text = f"{result['passed']:,}/{result['total']:,} pass"
+  if rule["target"] != "IfcProject":
+    text += f" ({result['percentage']}%)"
+  return text
+
 
 @st.cache_data(show_spinner=False)
-def analyse(name, data):
-  with tempfile.NamedTemporaryFile(suffix=".ifc") as f:
-    f.write(data)
-    f.flush()
-    model = load_model(f.name)
-    results = check_model(model, RULES)
+def analyse(data, rules):
+  with tempfile.NamedTemporaryFile(suffix=".ifc") as model_file:
+    model_file.write(data)
+    model_file.flush()
+    model = load_model(model_file.name)
+    results = check_model(model, rules)
     for result in results:
       result["elements"] = pd.DataFrame(result["elements"], columns=COLUMNS)
     return model_info(model), results
 
+
 st.set_page_config(page_title="IFC rule checker", layout="wide")
 st.title("IFC rule checker")
+st.caption("Find information gaps in your IFC model.")
+
+with st.expander("About these checks"):
+  st.write(
+    "These checks assess information in the IFC export, not design correctness "
+    "or complete Digital Twin readiness. Percentages show how many entities "
+    "satisfy each check."
+  )
+  st.write(
+    "Missing information may exist in the source model or other systems. "
+    "Review the evidence before making changes."
+  )
+  rule_descriptions = []
+  for rule in RULES:
+    scope = rule["target"]
+    if rule.get("exclude"):
+      scope += f"; excludes {', '.join(rule['exclude'])}"
+    searched_names = rule.get("attributes", rule.get("property_names", []))
+    rule_descriptions.append({
+      "Rule": rule["id"],
+      "Check": rule["label"],
+      "Condition": rule["condition"],
+      "Scope": scope,
+      "Searched names": ", ".join(searched_names),
+    })
+  st.dataframe(rule_descriptions, hide_index=True)
 
 uploads = st.file_uploader("IFC models", type="ifc", accept_multiple_files=True)
 if not uploads:
@@ -31,22 +74,36 @@ if not uploads:
 
 models = {}
 progress = st.progress(0.0)
-for i, upload in enumerate(uploads):
-  progress.progress(i / len(uploads), text=f"Checking {upload.name} ({i + 1}/{len(uploads)})...")
-  models[upload.name] = analyse(upload.name, upload.getvalue())
+for index, upload in enumerate(uploads):
+  progress.progress(
+    index / len(uploads),
+    text=f"Checking {upload.name} ({index + 1}/{len(uploads)})...",
+  )
+  try:
+    models[upload.name] = analyse(upload.getvalue(), RULES)
+  except Exception as error:
+    st.error(f"Could not assess {upload.name}: {error}")
 progress.empty()
+if not models:
+  st.stop()
 
 st.header("Comparison")
+comparison_columns = {}
+for name, (info, results) in models.items():
+  model_summaries = []
+  for result, rule in zip(results, RULES):
+    status_label = STATUS[result["status"]]
+    model_summaries.append(f"{status_label} · {summary(result, rule)}")
+  comparison_columns[name] = model_summaries
+
 comparison = pd.DataFrame(
-  {name: [result["percentage"] for result in results] for name, (info, results) in models.items()},
-  index=[f"{rule['id']} - {rule['label']}" for rule in RULES],
+  comparison_columns,
+  index=[rule["label"] for rule in RULES],
 )
-st.dataframe(
-  comparison,
-  column_config={
-    name: st.column_config.ProgressColumn(name, min_value=0, max_value=100, format="%.1f%%")
-    for name in models
-  },
+st.dataframe(comparison)
+st.caption(
+  "🟢 All pass · 🟠 Some pass · 🔴 None pass · ⚪ Not assessed. "
+  "Colours show coverage, not severity."
 )
 
 st.header("Details")
@@ -57,19 +114,57 @@ for tab, (name, (info, results)) in zip(st.tabs(list(models)), models.items()):
     elements.metric("Elements", info["elements"])
     relationships.metric("Relationships", info["relationships"])
 
-    for result in results:
-      title = f"{result['id']} - {result['label']}: {result['passed']}/{result['total']} ({result['percentage']}%)"
+    outcome_labels = []
+    for status in STATUS:
+      count = sum(result["status"] == status for result in results)
+      outcome_labels.append(f"{count} {status.lower()}")
+    st.caption("Rule outcomes: " + " · ".join(outcome_labels))
+
+    for result, rule in zip(results, RULES):
+      title = f"{STATUS[result['status']]} · {result['label']} — {summary(result, rule)}"
       with st.expander(title):
+        st.caption(f"{rule['impact']} Next step: {rule['action']}")
         table = result["elements"]
+        if table.empty:
+          st.info("No applicable entities; this rule was not assessed.")
+          continue
+        type_summary = (
+          table.groupby(["type", "status"])
+          .size()
+          .unstack(fill_value=0)
+          .rename(columns={"Passed": "Pass", "Failed": "Fail"})
+          .rename_axis("IFC type")
+          .reset_index()
+        )
+        st.dataframe(type_summary, hide_index=True)
         key = f"{name}-{result['id']}"
         status_filter, type_filter = st.columns([1, 3])
-        status = status_filter.radio("Show", ["Failed", "Passed", "All"], horizontal=True, key=f"{key}-status")
-        types = type_filter.multiselect("Type", sorted(table["type"].unique()), key=f"{key}-type")
+        selected_status = status_filter.radio(
+          "Show", ["Needs attention", "Passed", "All"],
+          horizontal=True, key=f"{key}-status",
+        )
+        selected_types = type_filter.multiselect(
+          "IFC type", sorted(table["type"].unique()), key=f"{key}-type",
+        )
 
-        if status != "All":
-          table = table[table["passed"] == (status == "Passed")]
-        if types:
-          table = table[table["type"].isin(types)]
+        if selected_status == "Passed":
+          table = table[table["passed"]]
+        elif selected_status == "Needs attention":
+          table = table[~table["passed"]]
+        if selected_types:
+          table = table[table["type"].isin(selected_types)]
 
-        st.caption(f"{len(table)} of {result['total']} elements")
-        st.dataframe(table, hide_index=True)
+        st.caption(f"Showing {len(table):,} of {result['total']:,} applicable entities")
+        st.dataframe(
+          table.assign(status=table["status"].map(STATUS)),
+          hide_index=True,
+          column_order=["step_id", "type", "global_id", "name", "status", "evidence"],
+          column_config={
+            "step_id": "IFC instance",
+            "type": "IFC type",
+            "global_id": "GlobalId",
+            "name": "Name",
+            "status": "Finding",
+            "evidence": "Evidence / explanation",
+          },
+        )
