@@ -182,6 +182,14 @@ def check_model(model, rules):
   return results
 
 
+def summarise_dimensions(results, rules):
+  summary = {}
+  for result, rule in zip(results, rules):
+    dimension = rule.get("dimension", "Unclassified")
+    summary.setdefault(dimension, Counter())[result["status"]] += 1
+  return summary
+
+
 def print_report(results):
   for result in results:
     print()

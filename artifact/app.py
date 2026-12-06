@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from main import load_model, load_rules, check_model, model_info
+from main import load_model, load_rules, check_model, model_info, summarise_dimensions
 
 RULES = load_rules(Path(__file__).parent / "rules.json")
 
@@ -15,6 +15,14 @@ STATUS = {
   "Failed": "🔴 Fail",
   "Not assessed": "⚪ Not assessed",
 }
+
+DIMENSIONS = [
+  "Information presence",
+  "Machine-readability",
+  "Entity linkage",
+  "Consistency and structure",
+  "Lifecycle integration potential",
+]
 
 
 def summary(result, rule):
@@ -61,6 +69,9 @@ with st.expander("About these checks"):
     rule_descriptions.append({
       "Rule": rule["id"],
       "Check": rule["label"],
+      "MBD category": rule["mbd_category"],
+      "Dimension": rule["dimension"],
+      "Priority": rule["priority"],
       "Condition": rule["condition"],
       "Scope": scope,
       "Searched names": ", ".join(searched_names),
@@ -97,13 +108,41 @@ for name, (info, results) in models.items():
   comparison_columns[name] = model_summaries
 
 comparison = pd.DataFrame(
-  comparison_columns,
-  index=[rule["label"] for rule in RULES],
+  {
+    "MBD category": [rule["mbd_category"] for rule in RULES],
+    "Priority": [rule["priority"] for rule in RULES],
+    **comparison_columns,
+  },
+  index=[f"{rule['id']} {rule['label']}" for rule in RULES],
 )
 st.dataframe(comparison)
 st.caption(
   "🟢 All pass · 🟠 Some pass · 🔴 None pass · ⚪ Not assessed. "
-  "Colours show coverage, not severity."
+  "Colours show coverage, not severity. "
+  "Priorities are proposed and not yet validated."
+)
+
+st.header("Readiness dimensions")
+dimension_summaries = {
+  name: summarise_dimensions(results, RULES)
+  for name, (info, results) in models.items()
+}
+found = {dimension for counts in dimension_summaries.values() for dimension in counts}
+dimensions = [d for d in DIMENSIONS if d in found] + sorted(found - set(DIMENSIONS))
+dimension_columns = {
+  "Rules": [sum(next(iter(dimension_summaries.values()))[d].values()) for d in dimensions],
+}
+for name, counts in dimension_summaries.items():
+  dimension_columns[name] = [
+    " · ".join(
+      f"{counts[d][status]} {STATUS[status]}" for status in STATUS if counts[d][status]
+    )
+    for d in dimensions
+  ]
+st.dataframe(pd.DataFrame(dimension_columns, index=dimensions))
+st.caption(
+  "Outcomes of the implemented rules, grouped by the dimension each rule informs. "
+  "These counts are not a readiness score."
 )
 
 st.header("Details")
@@ -123,6 +162,9 @@ for tab, (name, (info, results)) in zip(st.tabs(list(models)), models.items()):
     for result, rule in zip(results, RULES):
       title = f"{STATUS[result['status']]} · {result['label']} — {summary(result, rule)}"
       with st.expander(title):
+        st.caption(
+          f"{rule['mbd_category']} · {rule['dimension']} · {rule['priority']}"
+        )
         st.caption(f"{rule['impact']} Next step: {rule['action']}")
         table = result["elements"]
         if table.empty:

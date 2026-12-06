@@ -2,20 +2,25 @@
   {
     "id": "ID-01",
     "label": "Descriptive attributes",
-    "condition": "Elements have descriptive attributes.",
+    "mbd_category": "Identification",
+    "dimension": "Information presence",
+    "priority": "Optional",
+    "condition": "Elements have a name or object type.",
     "impact": "Helps people recognise components.",
     "action": "Add descriptive information.",
     "target": "IfcElement",
     "check": "has_any_attr",
     "attributes": [
       "Name",
-      "Tag",
       "ObjectType"
     ]
   },
   {
     "id": "ID-02",
     "label": "Unique identifiers",
+    "mbd_category": "Digital Twin addition",
+    "dimension": "Consistency and structure",
+    "priority": "Essential",
     "condition": "Entities have distinct GlobalIds within the file.",
     "impact": "Distinguishes entities reliably.",
     "action": "Resolve missing or duplicate identifiers.",
@@ -23,8 +28,52 @@
     "check": "unique_global_id"
   },
   {
+    "id": "ID-03",
+    "label": "Part or product number",
+    "mbd_category": "Identification",
+    "dimension": "Information presence",
+    "priority": "Essential",
+    "condition": "Elements have a populated part or product number property.",
+    "impact": "Links components to records in other systems.",
+    "action": "Add part or product numbers.",
+    "target": "IfcElement",
+    "exclude": [
+      "IfcFeatureElement"
+    ],
+    "check": "has_property_named",
+    "property_names": [
+      "Reference",
+      "PartNumber",
+      "ProductNumber",
+      "ProductCode",
+      "ArticleNumber"
+    ]
+  },
+  {
+    "id": "GEO-01",
+    "label": "Shape representation",
+    "mbd_category": "Geometry",
+    "dimension": "Entity linkage",
+    "priority": "Essential",
+    "condition": "Elements are linked to a shape representation.",
+    "impact": "Connects information to a visible component.",
+    "action": "Add geometry or remove empty elements.",
+    "target": "IfcElement",
+    "exclude": [
+      "IfcFeatureElement",
+      "IfcElementAssembly"
+    ],
+    "check": "has_any_attr",
+    "attributes": [
+      "Representation"
+    ]
+  },
+  {
     "id": "DATA-01",
     "label": "Property information",
+    "mbd_category": "Digital Twin addition",
+    "dimension": "Machine-readability",
+    "priority": "Essential",
     "condition": "Elements have associated property information.",
     "impact": "Supports reuse of model data.",
     "action": "Add relevant properties.",
@@ -34,6 +83,9 @@
   {
     "id": "MAT-01",
     "label": "Material assignment",
+    "mbd_category": "Material",
+    "dimension": "Entity linkage",
+    "priority": "Essential",
     "condition": "Elements have material assignments.",
     "impact": "Supports material-based calculations.",
     "action": "Assign materials.",
@@ -44,8 +96,26 @@
     "check": "has_material"
   },
   {
+    "id": "PMI-01",
+    "label": "Weld specification",
+    "mbd_category": "PMI",
+    "dimension": "Machine-readability",
+    "priority": "Optional",
+    "condition": "Fasteners modelled as IfcFastener have a populated weld type.",
+    "impact": "Makes weld information reusable in production.",
+    "action": "Add weld properties.",
+    "target": "IfcFastener",
+    "check": "has_property_named",
+    "property_names": [
+      "Type1"
+    ]
+  },
+  {
     "id": "REL-01",
     "label": "Spatial containment",
+    "mbd_category": "Digital Twin addition",
+    "dimension": "Consistency and structure",
+    "priority": "Essential",
     "condition": "Elements are linked to a spatial container.",
     "impact": "Helps locate components in the model.",
     "action": "Define spatial relationships.",
@@ -53,12 +123,59 @@
     "check": "has_container"
   },
   {
-    "id": "LIFE-01",
-    "label": "Lifecycle information",
-    "condition": "Elements have a populated lifecycle-related property.",
-    "impact": "Supports use beyond the design phase.",
-    "action": "Add lifecycle metadata.",
+    "id": "REL-02",
+    "label": "Part connections",
+    "mbd_category": "Relationships",
+    "dimension": "Entity linkage",
+    "priority": "Optional",
+    "condition": "Elements have an explicit connection to another element.",
+    "impact": "Shows which parts are joined together.",
+    "action": "Export connections between parts.",
     "target": "IfcElement",
+    "exclude": [
+      "IfcFeatureElement",
+      "IfcElementAssembly"
+    ],
+    "check": "has_any_attr",
+    "attributes": [
+      "ConnectedTo",
+      "ConnectedFrom",
+      "IsConnectionRealization"
+    ]
+  },
+  {
+    "id": "LIFE-01",
+    "label": "Revision and approval",
+    "mbd_category": "Lifecycle management",
+    "dimension": "Lifecycle integration potential",
+    "priority": "Essential",
+    "condition": "Elements have a populated revision, version or approval property.",
+    "impact": "Shows which version of the information is valid.",
+    "action": "Add revision or approval information.",
+    "target": "IfcElement",
+    "exclude": [
+      "IfcFeatureElement"
+    ],
+    "check": "has_property_named",
+    "property_names": [
+      "Revision",
+      "Version",
+      "ApprovalStatus"
+    ]
+  },
+  {
+    "id": "LIFE-02",
+    "label": "Asset information",
+    "mbd_category": "Digital Twin addition",
+    "dimension": "Lifecycle integration potential",
+    "priority": "Optional",
+    "condition": "Elements have a populated asset-related property.",
+    "impact": "Supports use beyond the design phase.",
+    "action": "Add asset information.",
+    "target": "IfcElement",
+    "exclude": [
+      "IfcFeatureElement"
+    ],
     "check": "has_property_named",
     "property_names": [
       "AssetIdentifier",
@@ -67,14 +184,15 @@
       "Manufacturer",
       "ModelReference",
       "InstallationDate",
-      "MaintenanceInterval",
-      "Status",
-      "Revision"
+      "MaintenanceInterval"
     ]
   },
   {
     "id": "UNIT-01",
     "label": "Project length unit",
+    "mbd_category": "Digital Twin addition",
+    "dimension": "Consistency and structure",
+    "priority": "Essential",
     "condition": "The project declares a length unit.",
     "impact": "Allows dimensions to be interpreted.",
     "action": "Declare the length unit.",
