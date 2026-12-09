@@ -10,10 +10,7 @@
     "action": "Add descriptive information.",
     "target": "IfcElement",
     "check": "has_any_attr",
-    "attributes": [
-      "Name",
-      "ObjectType"
-    ]
+    "attributes": ["Name", "ObjectType"]
   },
   {
     "id": "ID-02",
@@ -37,17 +34,9 @@
     "impact": "Links components to records in other systems.",
     "action": "Add part or product numbers.",
     "target": "IfcElement",
-    "exclude": [
-      "IfcFeatureElement"
-    ],
+    "exclude": ["IfcFeatureElement"],
     "check": "has_property_named",
-    "property_names": [
-      "Reference",
-      "PartNumber",
-      "ProductNumber",
-      "ProductCode",
-      "ArticleNumber"
-    ]
+    "property_names": ["Reference", "PartNumber", "ProductNumber", "ProductCode", "ArticleNumber"]
   },
   {
     "id": "GEO-01",
@@ -59,14 +48,9 @@
     "impact": "Connects information to a visible component.",
     "action": "Add geometry or remove empty elements.",
     "target": "IfcElement",
-    "exclude": [
-      "IfcFeatureElement",
-      "IfcElementAssembly"
-    ],
+    "exclude": ["IfcFeatureElement", "IfcElementAssembly"],
     "check": "has_any_attr",
-    "attributes": [
-      "Representation"
-    ]
+    "attributes": ["Representation"]
   },
   {
     "id": "DATA-01",
@@ -90,9 +74,7 @@
     "impact": "Supports material-based calculations.",
     "action": "Assign materials.",
     "target": "IfcElement",
-    "exclude": [
-      "IfcFeatureElement"
-    ],
+    "exclude": ["IfcFeatureElement"],
     "check": "has_material"
   },
   {
@@ -106,9 +88,7 @@
     "action": "Add weld properties.",
     "target": "IfcFastener",
     "check": "has_property_named",
-    "property_names": [
-      "Type1"
-    ]
+    "property_names": ["Type1"]
   },
   {
     "id": "REL-01",
@@ -132,16 +112,9 @@
     "impact": "Shows which parts are joined together.",
     "action": "Export connections between parts.",
     "target": "IfcElement",
-    "exclude": [
-      "IfcFeatureElement",
-      "IfcElementAssembly"
-    ],
+    "exclude": ["IfcFeatureElement", "IfcElementAssembly"],
     "check": "has_any_attr",
-    "attributes": [
-      "ConnectedTo",
-      "ConnectedFrom",
-      "IsConnectionRealization"
-    ]
+    "attributes": ["ConnectedTo", "ConnectedFrom", "IsConnectionRealization"]
   },
   {
     "id": "LIFE-01",
@@ -153,15 +126,9 @@
     "impact": "Shows which version of the information is valid.",
     "action": "Add revision or approval information.",
     "target": "IfcElement",
-    "exclude": [
-      "IfcFeatureElement"
-    ],
+    "exclude": ["IfcFeatureElement"],
     "check": "has_property_named",
-    "property_names": [
-      "Revision",
-      "Version",
-      "ApprovalStatus"
-    ]
+    "property_names": ["Revision", "Version", "ApprovalStatus"]
   },
   {
     "id": "LIFE-02",
@@ -173,9 +140,7 @@
     "impact": "Supports use beyond the design phase.",
     "action": "Add asset information.",
     "target": "IfcElement",
-    "exclude": [
-      "IfcFeatureElement"
-    ],
+    "exclude": ["IfcFeatureElement"],
     "check": "has_property_named",
     "property_names": [
       "AssetIdentifier",

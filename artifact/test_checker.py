@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import ifcopenshell
 
-from main import check_model, has_value, load_rules, summarise_dimensions
+from checker import check_model, has_value, load_rules, summarise_dimensions, validate_rules
 
 
 RULES = load_rules(Path(__file__).with_name("rules.json"))
@@ -36,7 +36,7 @@ class RuleTests(unittest.TestCase):
     result = self.check("ID-02")
     self.assertEqual(result["status"], "Partial")
     self.assertEqual(result["counts"], {"Failed": 2, "Passed": 1})
-    self.assertTrue(all("shared by 2" in row["evidence"] for row in result["elements"] if not row["passed"]))
+    self.assertTrue(all("shared by 2" in row["evidence"] for row in result["elements"] if row["status"] != "Passed"))
 
   def test_missing_global_id_fails(self):
     self.model.create_entity("IfcBeam")
@@ -70,16 +70,16 @@ class RuleTests(unittest.TestCase):
 
   def test_lifecycle_evidence_and_empty_enumeration(self):
     self.entity()
-    with patch("main.get_psets", return_value={"Lifecycle": {"id": 1, "Revision": [""]}}):
+    with patch("ifcopenshell.util.element.get_psets", return_value={"Lifecycle": {"id": 1, "Revision": [""]}}):
       self.assertEqual(self.check("LIFE-01")["status"], "Failed")
-    with patch("main.get_psets", return_value={"Lifecycle": {"Revision": "A"}}):
+    with patch("ifcopenshell.util.element.get_psets", return_value={"Lifecycle": {"Revision": "A"}}):
       result = self.check("LIFE-01")
       self.assertEqual(result["status"], "Passed")
       self.assertEqual(result["elements"][0]["evidence"], "Lifecycle.Revision = A")
 
   def test_extraction_errors_are_not_missing_data(self):
     self.entity()
-    with patch("main.get_psets", side_effect=RuntimeError("Cannot read properties")):
+    with patch("ifcopenshell.util.element.get_psets", side_effect=RuntimeError("Cannot read properties")):
       result = self.check("DATA-01")
     self.assertEqual(result["status"], "Not assessed")
     self.assertIn("Extraction failed", result["elements"][0]["evidence"])
@@ -106,6 +106,20 @@ class RuleTests(unittest.TestCase):
     self.entity("IfcOpeningElement")
     self.entity()
     self.assertEqual(self.check("MAT-01")["total"], 1)
+
+  def test_unusable_rule_set_lists_every_problem(self):
+    rule = dict(RULES[0])
+    del rule["label"], rule["attributes"]
+    unknown = dict(RULES[1], check="unknown")
+    with self.assertRaises(ValueError) as raised:
+      validate_rules([rule, unknown, RULES[1]])
+    message = str(raised.exception)
+    for problem in ["missing field 'label'", "needs a list 'attributes'", "unknown check type 'unknown'", "ID-02: id is used by 2 rules"]:
+      with self.subTest(problem=problem):
+        self.assertIn(problem, message)
+    for rules in [[], {}, ["ID-01"]]:
+      with self.subTest(rules=rules):
+        self.assertRaises(ValueError, validate_rules, rules)
 
   def test_dimension_summary_counts_statuses(self):
     rules = [{"dimension": "A"}, {"dimension": "A"}, {"dimension": "A"}, {"dimension": "B"}, {}]
