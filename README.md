@@ -1,42 +1,53 @@
-# IFC rule checker — initial prototype
+# IFC rule checker — refined prototype
 
-This terminal prototype is the first iteration on assessing information 
-gaps in Industry Foundation Classes (IFC) models.
-It checks whether elements have identifying attributes, property sets,
-materials, spatial containers and lifecycle information.
+This master's thesis prototype uses twelve configurable rules to identify
+information gaps in Industry Foundation Classes (IFC) models. The Streamlit
+interface lets you compare models, review findings by readiness dimension
+and inspect the evidence for individual entities.
 
 ## Run the checker
 
-Install [Pixi](https://pixi.sh/) or install the listed packages on your
-favorite package manager. When using Pixi, use
+Install [Pixi](https://pixi.sh/) and run these commands from the repository
+root. The locked environment targets 64-bit Linux (`linux-64`) and includes
+Python, IfcOpenShell, Lark, Streamlit and pandas.
 
 ```sh
 pixi install --locked
+pixi run gui --server.address=127.0.0.1
 ```
 
-and create a models folder in the root. Place your own IFC file at 
-`models/input.ifc`, then run:
+Open the local URL printed by Streamlit and select one or more `.ifc` files
+under **IFC models**. **Comparison** shows the outcome of each rule for each
+model. Open **Details** to inspect the entities behind a result.
+
+For a text report using the same twelve rules, create a `models` directory
+in the repository root, place your IFC file at `models/input.ifc` and run:
 
 ```sh
 pixi run terminal
 ```
 
-For each rule, the report shows the number and percentage of elements that
-pass and up to three examples that fail. These examples include element names
-and identifiers. The research models and their assessment results are
-confidential and are excluded from this repository.
+The research models and assessment results are confidential and excluded
+from this repository. Reports can include names, identifiers and property
+values from your model.
 
 ## Files and rule configuration
 
-- `artifact/main.py` reads the IFC model, evaluates the rules and prints the report.
-- `artifact/rules.json` defines the five checks. Edit this file and rerun the checker to change the criteria.
-- `pixi.toml` defines the terminal command and dependencies (IfcOpenShell and Lark). `pixi.lock` pins the environment.
+- `artifact/gui.py` provides the Streamlit interface.
+- `artifact/terminal.py` prints a report for one local model.
+- `artifact/checker.py` validates the rule configuration and evaluates the model.
+- `artifact/rules.json` defines the twelve base rules.
+- `pixi.toml` defines commands and dependencies. `pixi.lock` pins the environment.
 
-Each rule has an `id`, a `label`, a `target` IFC entity type and a `check`.
-For `has_any_attr`, list the accepted attributes in `attributes`. For
-`has_property_named`, list the accepted properties in `property_names`.
-The other checks (`has_psets`, `has_material` and `has_container`) need no
-additional fields.
+In **Validation criteria**, download the base rule set, edit the JSON file
+and upload it under **Custom rule set**. To change the defaults for both
+interfaces, edit `artifact/rules.json` directly.
+
+Copy an existing rule to keep its required fields. Give it a unique `id`,
+set `target` to the IFC entity type and optionally list subtypes in `exclude`.
+Use `attributes` with `has_any_attr` or `property_names` with
+`has_property_named`. The other checks (`has_psets`, `has_material`,
+`has_container`, `unique_global_id` and `has_length_unit`) need no extra lists.
 
 ## Thesis iterations
 
