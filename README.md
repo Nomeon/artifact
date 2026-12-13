@@ -8,8 +8,12 @@ and inspect the evidence for individual entities.
 ## Run the checker
 
 Install [Pixi](https://pixi.sh/) and run these commands from the repository
-root. The locked environment targets 64-bit Linux (`linux-64`) and includes
-Python, IfcOpenShell, Lark, Streamlit and pandas.
+root. The prototype uses cross-platform Python libraries and can be adapted
+to run on Linux, Windows, and macOS. The supplied Pixi configuration and 
+lockfile target 64-bit Linux (linux-64), which was used during development.
+
+For Windows and macOS, adjust the platforms in `pixi.toml` and regenerate
+the Pixi environment by running `pixi install` without the `--locked` flag.
 
 ```sh
 pixi install --locked
