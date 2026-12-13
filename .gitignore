@@ -1,0 +1,14 @@
+# IFC models
+models/
+*.[iI][fF][cC]*
+
+# Local environments and configuration
+.pixi/
+.venv/
+.env
+.env.*
+.streamlit/
+
+# Python
+__pycache__/
+*.py[cod]
